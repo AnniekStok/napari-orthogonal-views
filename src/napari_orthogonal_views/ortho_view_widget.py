@@ -689,6 +689,13 @@ class OrthoViewWidget(QWidget):
             self.vm_container.viewer_model.dims.events.axis_labels,
             self._sync_axis_labels,
         )  # reverse sync: renames made on this view's own sliders
+        self._connect(
+            self.viewer.dims.events.last_used, self._update_last_used
+        )
+        self._connect(
+            self.vm_container.viewer_model.dims.events.last_used,
+            self._update_last_used,
+        )  # reverse sync
 
         # Adjust dimension order for orthogonal views, also when switching 2D/3D
         self._connect(
@@ -824,6 +831,24 @@ class OrthoViewWidget(QWidget):
             else event.new_index + 1
         )
         self.vm_container.viewer_model.layers.move(event.index, dest_index)
+
+    def _update_last_used(self, event: Event) -> None:
+        """Sync the last used dimension between the viewers, so that the sliders are synchronized. If the last used dimension is not shared, the last nondisplayed dimension should correspond to the top slider (the synced dim) so we can use that instead."""
+
+        source = event.source
+        last_used = source.last_used
+
+        for model in (self.viewer, self.vm_container.viewer_model):
+            if model.dims is source:
+                continue
+            if model.dims.last_used == last_used:
+                continue
+
+            # if the models share that dim as a non displayed dim, set it here. If they do not share it, set the last non displayed axis
+            if last_used in model.dims.not_displayed:
+                model.dims.last_used = last_used
+            else:
+                model.dims.last_used = model.dims.not_displayed[-1]
 
     def _update_current_step(self, event: Event) -> None:
         """Sync the current step between the main viewer and the orthogonal view.
