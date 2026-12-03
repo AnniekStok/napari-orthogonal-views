@@ -165,8 +165,8 @@ m.set_layer_hook("labels_paint", paint_and_recount)
 
 Passing `None` disables a built-in entirely. `set_layer_hook` and `register_layer_hook` may be called after the orthogonal views are shown; the change then applies to layers added from that point on.
 
-#### Changing the ortho view layer counterparts
-By default, the plugin will create shallow copies of each layer when activating the orthogonal views. These copies are of the same layer type but share the underlying data arrays with the original, to avoid duplication of the data. `OrthoViewManager.set_copy_layer` allows to change the copy layer function to a custom function: for example, instead of creating a copy of the same layer type, you can specify that the ortho views should make a copy of a specific layer subclass that has slightly different behavior, or that certain layer types should not be copied but produce an empty dummy layer in the ortho views instead.
+#### Changing the ortho view layer behavior
+By default, the plugin will create shallow copies of each layer when activating the orthogonal views. These copies are of the same layer type but share the underlying data arrays with the original, to avoid duplication of the data. `OrthoViewManager.set_copy_layer` allows to change the copy layer function to a custom function. For example, instead of creating a copy of the same layer type, you can specify that the ortho views should make a copy of a specific layer subclass that has its own  behavior, or that certain layer types should not be copied but produce an empty dummy layer in the ortho views instead. If `set_copy_layer` is called after the orthogonal views are shown, the new behavior will be applied to new layers from that point on.
 
 #### Changing the keyboard shortcut for centering the view
 The default shortcut `T` to center the views on the mouse cursor might be inconvenient if the plugin is used in combination with other plugins. You can change it to a different key (e.g. `C`) with:

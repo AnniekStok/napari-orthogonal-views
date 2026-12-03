@@ -28,6 +28,53 @@ def test_close_viewer(make_napari_viewer, qtbot):
     viewer.close()
 
 
+def test_manager_leaves_window_until_shown(make_napari_viewer, qtbot):
+    """Creating a manager (e.g. to set it up from another plugin) does not change the
+    viewer window: the canvas is only moved into the ortho view layout when shown.
+    """
+
+    viewer = make_napari_viewer()
+    central = viewer.window._qt_window.centralWidget()
+    canvas = central.layout().itemAt(0).widget()
+
+    m = _get_manager(viewer)
+    assert central.layout().itemAt(0).widget() is canvas
+    assert m._container is None
+
+    m.show()
+    assert central.layout().itemAt(0).widget() is m._container
+    m.cleanup()
+    assert central.layout().itemAt(0).widget() is canvas
+
+
+def test_settings_reach_shown_views(make_napari_viewer, qtbot):
+    """set_copy_layer and set_sync_filters called while the views are shown apply to
+    layers added afterwards."""
+    from napari.layers import Image
+
+    viewer = make_napari_viewer()
+    m = _get_manager(viewer)
+    m.show()
+
+    copied = []
+
+    def copy_layer(layer, name=""):
+        copied.append(layer.name)
+        return Image(layer.data, name=layer.name)
+
+    sync_filters = {Image: {"forward_exclude": {"opacity"}}}
+    m.set_copy_layer(copy_layer)
+    m.set_sync_filters(sync_filters)
+    for widget in (m.right_widget, m.bottom_widget):
+        assert widget.vm_container.copy_layer is copy_layer
+        assert widget.vm_container.sync_filters is sync_filters
+
+    viewer.add_image(np.zeros((5, 5, 5)), name="img")
+    assert copied == ["img", "img"]
+
+    m.cleanup()
+
+
 def test_orthoview_manager(make_napari_viewer, qtbot):
     """Test initialization of the ortho view manager and its show/hide functions."""
 

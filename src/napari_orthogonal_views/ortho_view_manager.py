@@ -120,21 +120,7 @@ class OrthoViewManager:
         # How layers are copied into the orthogonal views (see set_copy_layer)
         self._copy_layer: Callable[[Layer, str], Layer] = DEFAULT_COPY_LAYER
 
-        # get layout of central widget
-        central = self.main_window.centralWidget()
-        layout: QLayout = central.layout()
-        if layout is None or layout.count() == 0:
-            raise RuntimeError(
-                "Central widget has no layout / widgets to attach to."
-            )
-
-        # Find and remove the current canvas widget
-        self._original_qt_viewer = layout.itemAt(0).widget()
-        if self._original_qt_viewer is None:
-            raise RuntimeError(
-                "Couldn't locate canvas widget in central layout."
-            )
-        layout.removeWidget(self._original_qt_viewer)
+        self._original_qt_viewer: QWidget | None = None
 
         # widgets holding orthoviews and controls
         self.right_widget = QWidget()  # empty widget placeholder
@@ -167,6 +153,29 @@ class OrthoViewManager:
             screenrecord_callback=self.screen_record,
             axis_length_callback=self.axis_length,
         )
+
+    def _install_layout(self) -> None:
+        """Take the main canvas out of the central widget and put it in a splitter
+        layout, with room for the two orthogonal views and the controls."""
+
+        # check if the layout has been set up already, if so return early.
+        if self._container is not None:
+            return
+
+        # get layout of central widget
+        layout: QLayout = self._central.layout()
+        if layout is None or layout.count() == 0:
+            raise RuntimeError(
+                "Central widget has no layout / widgets to attach to."
+            )
+
+        # Find and remove the current canvas widget
+        self._original_qt_viewer = layout.itemAt(0).widget()
+        if self._original_qt_viewer is None:
+            raise RuntimeError(
+                "Couldn't locate canvas widget in central layout."
+            )
+        layout.removeWidget(self._original_qt_viewer)
 
         # Build orthogonal layout (splitters + widgets)
         self.h_splitter_top = QSplitter(Qt.Horizontal)
@@ -254,6 +263,8 @@ class OrthoViewManager:
 
     def show_controls(self) -> None:
         """Make the controls visible: raise their dock widget if they are hidden, otherwise make sure they are in their default spot."""
+
+        self._install_layout()
 
         if self._controls_dock is not None:
             self._controls_dock.show()
@@ -500,6 +511,8 @@ class OrthoViewManager:
         """
 
         self._copy_layer = copy_layer
+        for widget in self._ortho_widgets():
+            widget.vm_container.copy_layer = copy_layer
 
     def set_sync_filters(
         self, sync_filters: dict[type[Layer], dict[str, set[str] | str]]
@@ -514,6 +527,8 @@ class OrthoViewManager:
         """
 
         self.sync_filters = sync_filters
+        for widget in self._ortho_widgets():
+            widget.vm_container.sync_filters = sync_filters or {}
 
     def is_shown(self) -> bool:
         """Return True if orthoviews are shown."""
@@ -531,6 +546,8 @@ class OrthoViewManager:
     def show(self) -> None:
         """Show ortho views by creating an OrthoViewWidget for two orthogonal views and
         assign them to the central widget. Also show sync controls widget."""
+
+        self._install_layout()
 
         # Ensure checkbox is checked and return early if orth views are shown already.
         self.main_controls_widget.show_checkbox.blockSignals(True)
