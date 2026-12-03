@@ -844,11 +844,13 @@ class OrthoViewWidget(QWidget):
             if model.dims.last_used == last_used:
                 continue
 
-            # if the models share that dim as a non displayed dim, set it here. If they do not share it, set the last non displayed axis
+            # if the models share that dim as a non displayed dim, set it here. If they do not share it, set the last non displayed axis if available
             if last_used in model.dims.not_displayed:
                 model.dims.last_used = last_used
-            else:
+            elif len(model.dims.not_displayed) > 0:
                 model.dims.last_used = model.dims.not_displayed[-1]
+            elif len(model.dims.displayed) > 0:
+                model.dims.last_used = model.dims.displayed[-1]
 
     def _update_current_step(self, event: Event) -> None:
         """Sync the current step between the main viewer and the orthogonal view.
