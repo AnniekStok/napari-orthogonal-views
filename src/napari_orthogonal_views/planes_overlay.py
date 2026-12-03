@@ -248,7 +248,7 @@ class VispyPlanesOverlay(ViewerOverlayMixin, VispySceneOverlay):
                 corners.append(corner)
             color = axis_color(axis)
             fill_color = color.copy()
-            fill_color[3] = 0.15  # plane alpha
+            fill_color[3] = 0.07  # plane alpha
 
             # fill: two triangles per plane, with low alpha
             offset = len(vertices)
