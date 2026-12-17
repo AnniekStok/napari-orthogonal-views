@@ -252,6 +252,9 @@ class ViewerModelContainer:
         # were wrapped on the original layer), keyed by id(orig_layer) as well.
         self._layer_teardowns: dict[int, list[Callable]] = {}
 
+        # Put all copies of the original layers in a dict by id, for lookup.
+        self.copies: dict[int, Layer] = {}
+
         # Add crosshairs/planes overlay (initially invisible)
         self.planes_overlay = PlanesOverlay(blending="translucent")
         set_scene_overlay(self.viewer_model, "planes", self.planes_overlay)
@@ -533,10 +536,9 @@ class ViewerModelContainer:
     def add_layer(self, orig_layer: Layer, index: int) -> None:
         """Set the layers of the contained ViewerModel."""
 
-        self.viewer_model.layers.insert(
-            index, self.copy_layer(orig_layer, self.title)
-        )
-        copied_layer = self.viewer_model.layers[orig_layer.name]
+        copied_layer = self.copy_layer(orig_layer, self.title)
+        self.viewer_model.layers.insert(index, copied_layer)
+        self.copies[id(orig_layer)] = copied_layer
 
         # Collect every connection made for this layer so it can be cleaned up
         # again when the layer is removed (see remove_layer_connections).
@@ -655,12 +657,11 @@ class OrthoViewWidget(QWidget):
         for i, layer in enumerate(self.viewer.layers):
             self.vm_container.add_layer(layer, i)
 
-        # Ensure the layer with the same index is active
+        # Make the copy of the active layer active
         active_layer = self.viewer.layers.selection.active
         if active_layer is not None:
-            layer_index = self.viewer.layers.index(active_layer)
             self.vm_container.viewer_model.layers.selection.active = (
-                self.vm_container.viewer_model.layers[layer_index]
+                self.vm_container.copies.get(id(active_layer))
             )
 
         ## Connect to events
@@ -797,15 +798,14 @@ class OrthoViewWidget(QWidget):
             self.vm_container.viewer_model.layers.selection.active = None
             return
 
-        if event.value.name in self.vm_container.viewer_model.layers:
-            self.vm_container.viewer_model.layers.selection.active = (
-                self.vm_container.viewer_model.layers[event.value.name]
-            )
+        copied = self.vm_container.copies.get(id(event.value))
+        if copied is not None:
+            self.vm_container.viewer_model.layers.selection.active = copied
 
     def _layer_added(self, event: Event) -> None:
         """Add layer to additional other viewer models"""
 
-        if event.value.name not in self.vm_container.viewer_model.layers:
+        if id(event.value) not in self.vm_container.copies:
             self.vm_container.add_layer(event.value, event.index)
 
         self._set_orth_views_dims_order()
@@ -817,9 +817,9 @@ class OrthoViewWidget(QWidget):
         # outlive the removed copied layer.
         self.vm_container.remove_layer_connections(event.value)
 
-        layer_name = event.value.name
-        if layer_name in self.vm_container.viewer_model.layers:
-            self.vm_container.viewer_model.layers.pop(layer_name)
+        copied = self.vm_container.copies.pop(id(event.value), None)
+        if copied in self.vm_container.viewer_model.layers:
+            self.vm_container.viewer_model.layers.remove(copied)
         self._set_orth_views_dims_order()
 
     def _layer_moved(self, event: Event) -> None:

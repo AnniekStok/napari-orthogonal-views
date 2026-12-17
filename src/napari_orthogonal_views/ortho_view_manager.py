@@ -385,18 +385,16 @@ class OrthoViewManager:
 
     def _clip_nodes(self, layer: Layer) -> list[tuple[object, object]]:
         """The vispy nodes that clip a main viewer layer and its copies in the
-        orthogonal views (copies have the same name), with their napari vispy layers:
+        orthogonal views, with their napari vispy layers:
         the volume nodes of images and labels, or the nodes with a clipping filter
         (e.g. points, surfaces)."""
 
         visuals = [self._layer_to_visual.get(layer)]
         for widget in self._ortho_widgets():
-            layers = widget.vm_container.viewer_model.layers
-            if layer.name in layers:
+            copied = widget.vm_container.copies.get(id(layer))
+            if copied is not None:
                 visuals.append(
-                    widget.qt_viewer.canvas.layer_to_visual.get(
-                        layers[layer.name]
-                    )
+                    widget.qt_viewer.canvas.layer_to_visual.get(copied)
                 )
         nodes = [
             (
