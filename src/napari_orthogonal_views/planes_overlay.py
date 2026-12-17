@@ -15,11 +15,11 @@ from vispy.scene.node import Node
 
 # axis color, indexed by the axis in negative numbering
 _AXIS_COLORS = {
-    -1: (0, 1, 1, 1),  # cyan (X)
-    -2: (1, 0, 1, 1),  # magenta (Y)
-    -3: (1, 1, 0, 1),  # yellow (Z)
-    -4: (1, 0, 0, 1),  # red (T)
-    -5: (0, 1, 0, 1),  # green (C)
+    -1: (0, 1, 1, 0.7),  # cyan (X)
+    -2: (1, 0, 1, 0.7),  # magenta (Y)
+    -3: (1, 1, 0, 0.7),  # yellow (Z)
+    -4: (1, 0, 0, 0.7),  # red (T)
+    -5: (0, 1, 0, 0.7),  # green (C)
 }
 
 
