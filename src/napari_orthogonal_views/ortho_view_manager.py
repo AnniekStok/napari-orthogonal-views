@@ -91,6 +91,7 @@ class OrthoViewManager:
         self._container: QWidget | None = None
         self._splitter_handlers: list[tuple[QSplitter, object]] = []
         self._shown = False
+        self._cleaned_up = False
         self.sync_filters = None
         self.activate_checkboxes = (
             False  # automatically activate checkboxes when shown
@@ -917,6 +918,13 @@ class OrthoViewManager:
 
     def cleanup(self) -> None:
         """Restore original layout and free all widgets."""
+
+        # another plugin can clean up before the viewer closes, which would otherwise clean up again
+        if self._cleaned_up:
+            return
+        self._cleaned_up = True
+        with contextlib.suppress(RuntimeError):  # the window may be deleted
+            self.main_window.removeEventFilter(self._close_event_filter)
 
         # first hide to cleanup all connections
         self.hide()

@@ -14,6 +14,7 @@ from napari_orthogonal_views.axes_utils import (
 )
 from napari_orthogonal_views.ortho_view_manager import (
     _get_manager,
+    delete_and_cleanup,
     hide_orthogonal_views,
     show_orthogonal_views,
 )
@@ -25,6 +26,21 @@ def test_close_viewer(make_napari_viewer, qtbot):
 
     viewer = make_napari_viewer()
     show_orthogonal_views(viewer)
+    viewer.close()
+
+
+def test_close_viewer_after_cleanup(make_napari_viewer, qtbot):
+    """Closing the viewer after a cleanup (e.g. by another plugin), once its widgets
+    are deleted, does not clean up again (which would fail on the deleted widgets
+    and leak the viewer)."""
+
+    viewer = make_napari_viewer()
+    m = _get_manager(viewer)
+    m.show()
+    m.show_controls()
+    delete_and_cleanup(viewer)
+    qtbot.wait(50)  # (the widgets are deleted)
+    m.cleanup()  # (again: nothing to do)
     viewer.close()
 
 
